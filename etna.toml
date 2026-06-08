@@ -1,0 +1,163 @@
+name = "fsub-swift"
+language = "Swift"
+description = "System F-sub (POPLmark) workload (Swift / PropertyTestingKit, coverage-guided)."
+strategies = ["ptk"]
+
+# Ported from the canonical ETNA Fsub workload (jwshii/etna, mirrored by
+# alpaylan/etna-haskell-fsub) — same 18 shift/subst mutants, 2 preservation
+# properties. Witnesses are single terms in ETNA wire form (`(Var i)`,
+# `(Abs <typ> <body>)`, `(App <f> <a>)`, `(TAbs <typ> <body>)`, `(TApp <term> <typ>)`,
+# with `(Top)` / `(TVar i)` / `(Arr ..)` / `(All ..)`; bare `Top` also accepted).
+# Each witness was harvested by fuzzing its mutant (scripts/detect.sh) and verified
+# to be `Some(true)` on the clean implementation (Tests/FSUBTests/WitnessTests).
+#
+# Mutants are applied via ETNA marauder source-swap + recompile (active variant in
+# Sources/FSUB/Lang.swift); marauder.toml registers Swift as a custom language.
+
+mutations = [
+  "tshift_tvar_all",
+  "tshift_tvar_no_incr",
+  "tshift_all_no_incr",
+  "shift_var_all",
+  "shift_var_no_incr",
+  "shift_abs_no_incr",
+  "shift_typ_tabs_no_incr",
+  "tsubst_tvar_flip",
+  "tsubst_tvar_no_shift",
+  "tsubst_tvar_over_shift",
+  "tsubst_all_no_tshift",
+  "subst_var_flip",
+  "subst_var_no_decr",
+  "subst_abs_no_shift",
+  "subst_abs_no_incr",
+  "subst_tabs_no_shift",
+  "subst_typ_tabs_no_incr",
+  "subst_typ_tabs_no_shift",
+]
+
+[[tasks]]
+mutations = ["tshift_tvar_all"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TApp (TAbs (Top) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (Abs (All (Top) (Arr (TVar 0) (Arr (TVar 0) (TVar 0)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Var 2)))) (Arr (TVar 0) (TVar 0)))) (Top)))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TApp (TAbs (Top) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (Abs (All (Top) (Arr (TVar 0) (Arr (TVar 0) (TVar 0)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Var 2)))) (Arr (TVar 0) (TVar 0)))) (Top)))" }] },
+]
+
+[[tasks]]
+mutations = ["tshift_tvar_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Top) (Abs (TVar 0) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (Var 0)) (Arr (TVar 0) (TVar 0)))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Top) (Abs (TVar 0) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (Var 0)) (Arr (TVar 0) (TVar 0)))))" }] },
+]
+
+[[tasks]]
+mutations = ["tshift_all_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Var 0))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (Top))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Var 0))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (Top))" }] },
+]
+
+[[tasks]]
+mutations = ["shift_var_all"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(App (TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (Top) (All (Top) (Arr (TVar 0) (TVar 0)))) (Var 1)))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (Top) (TAbs (Top) (Abs (TVar 0) (Var 0)))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(App (TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (Top) (All (Top) (Arr (TVar 0) (TVar 0)))) (Var 1)))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (Top) (TAbs (Top) (Abs (TVar 0) (Var 0)))))" }] },
+]
+
+[[tasks]]
+mutations = ["shift_var_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (Top) (Arr (Arr (TVar 0) (TVar 0)) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))))) (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0)))) (Var 1))) (Var 1)))) (TApp (TApp (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (TAbs (Top) (TAbs (TVar 0) (Abs (TVar 0) (Var 0)))))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Top)) (Top)))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (Top) (Arr (Arr (TVar 0) (TVar 0)) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))))) (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0)))) (Var 1))) (Var 1)))) (TApp (TApp (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (TAbs (Top) (TAbs (TVar 0) (Abs (TVar 0) (Var 0)))))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Top)) (Top)))" }] },
+]
+
+[[tasks]]
+mutations = ["shift_abs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Top) (TApp (App (App (Abs (Arr (TVar 0) (TVar 0)) (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (TVar 1) (Abs (TVar 1) (TAbs (Arr (TVar 1) (TVar 1)) (Var 3))))))) (Abs (TVar 0) (Var 0))) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (TAbs (Arr (TVar 1) (TVar 1)) (Abs (TVar 0) (Var 0)))) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Top) (TApp (App (App (Abs (Arr (TVar 0) (TVar 0)) (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (TVar 1) (Abs (TVar 1) (TAbs (Arr (TVar 1) (TVar 1)) (Var 3))))))) (Abs (TVar 0) (Var 0))) (TApp (TAbs (Arr (TVar 0) (TVar 0)) (TAbs (Arr (TVar 1) (TVar 1)) (Abs (TVar 0) (Var 0)))) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))))" }] },
+]
+
+[[tasks]]
+mutations = ["shift_typ_tabs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(App (App (App (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (Abs (Arr (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Var 0))))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (TVar 0) (Var 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))) (TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (All (All (TVar 0) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (Var 1)))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (Top))) (TApp (TApp (TApp (TAbs (Top) (TAbs (TVar 0) (TAbs (All (TVar 0) (Arr (TVar 0) (TVar 0))) (TAbs (TVar 1) (Abs (TVar 0) (Var 0)))))) (Top)) (Top)) (All (Top) (Arr (TVar 0) (TVar 0)))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(App (App (App (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (Abs (Arr (All (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (Var 0))))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TApp (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (Abs (TVar 0) (Var 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))) (TApp (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (All (All (TVar 0) (Arr (TVar 0) (TVar 0))) (Arr (TVar 0) (TVar 0))) (Var 1)))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (Top))) (TApp (TApp (TApp (TAbs (Top) (TAbs (TVar 0) (TAbs (All (TVar 0) (Arr (TVar 0) (TVar 0))) (TAbs (TVar 1) (Abs (TVar 0) (Var 0)))))) (Top)) (Top)) (All (Top) (Arr (TVar 0) (TVar 0)))))" }] },
+]
+
+[[tasks]]
+mutations = ["tsubst_tvar_flip"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (Top) (TAbs (TVar 0) (TAbs (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (TVar 1) (Arr (TVar 1) (TVar 1))))) (TAbs (All (Top) (All (Top) (Arr (TVar 2) (TVar 2)))) (TAbs (All (Top) (Arr (TVar 2) (TVar 2))) (TAbs (Top) (Abs (TVar 1) (Var 0))))))))) (Top))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (Top) (TAbs (TVar 0) (TAbs (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (TVar 1) (Arr (TVar 1) (TVar 1))))) (TAbs (All (Top) (All (Top) (Arr (TVar 2) (TVar 2)))) (TAbs (All (Top) (Arr (TVar 2) (TVar 2))) (TAbs (Top) (Abs (TVar 1) (Var 0))))))))) (Top))" }] },
+]
+
+[[tasks]]
+mutations = ["tsubst_tvar_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))))) (TApp (TAbs (Arr (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (All (Top) (All (Top) (Arr (TVar 0) (TVar 0)))) (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (Abs (Arr (TVar 2) (TVar 2)) (Abs (TVar 2) (Var 0)))))) (Arr (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))))) (TApp (TAbs (Arr (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (All (Top) (All (Top) (Arr (TVar 0) (TVar 0)))) (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (Abs (Arr (TVar 2) (TVar 2)) (Abs (TVar 2) (Var 0)))))) (Arr (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))))" }] },
+]
+
+[[tasks]]
+mutations = ["tsubst_tvar_over_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (All (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (All (Top) (Arr (TVar 0) (TVar 0))))) (Abs (Arr (TVar 0) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (Abs (TVar 1) (Var 0)))))) (Top))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (All (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (All (Top) (Arr (TVar 0) (TVar 0))))) (Abs (Arr (TVar 0) (All (Top) (Arr (TVar 0) (TVar 0)))) (TAbs (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (Abs (TVar 1) (Var 0)))))) (Top))" }] },
+]
+
+[[tasks]]
+mutations = ["tsubst_all_no_tshift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (All (Top) (All (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 2) (TVar 2))))) (TApp (TAbs (TVar 0) (TAbs (All (Top) (Arr (TVar 1) (Arr (TVar 2) (TVar 2)))) (Abs (TVar 1) (Var 0)))) (TVar 0)))) (Top))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (TAbs (Top) (TAbs (All (Top) (All (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 2) (TVar 2))))) (TApp (TAbs (TVar 0) (TAbs (All (Top) (Arr (TVar 1) (Arr (TVar 2) (TVar 2)))) (Abs (TVar 1) (Var 0)))) (TVar 0)))) (Top))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_var_flip"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (App (TApp (TAbs (Top) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (TVar 0) (Var 0))))) (Top)) (Var 0))) (TApp (TAbs (Top) (TAbs (TVar 0) (Abs (TVar 0) (Var 0)))) (Top)))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (App (TApp (TAbs (Top) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (TVar 0) (Var 0))))) (Top)) (Var 0))) (TApp (TAbs (Top) (TAbs (TVar 0) (Abs (TVar 0) (Var 0)))) (Top)))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_var_no_decr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Top) (Abs (TVar 0) (App (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))) (Var 1)) (TAbs (Arr (TVar 0) (TVar 0)) (Abs (TVar 1) (Var 1))))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Top) (Abs (TVar 0) (App (Abs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))) (Var 1)) (TAbs (Arr (TVar 0) (TVar 0)) (Abs (TVar 1) (Var 1))))))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_abs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Arr (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))))) (Abs (Arr (TVar 0) (TVar 0)) (TApp (App (Abs (Arr (TVar 0) (TVar 0)) (TAbs (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (Abs (TVar 0) (Var 1)))) (Var 0)) (Arr (TVar 0) (Arr (TVar 0) (TVar 0))))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Arr (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0)))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))))) (Abs (Arr (TVar 0) (TVar 0)) (TApp (App (Abs (Arr (TVar 0) (TVar 0)) (TAbs (Arr (TVar 0) (Arr (TVar 0) (TVar 0))) (Abs (TVar 0) (Var 1)))) (Var 0)) (Arr (TVar 0) (Arr (TVar 0) (TVar 0))))))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_abs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (App (TApp (TApp (TAbs (Top) (TAbs (TVar 0) (Abs (All (TVar 0) (Arr (TVar 0) (TVar 0))) (TAbs (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))) (TAbs (Top) (Abs (TVar 0) (Var 0))))))) (Top)) (Top)) (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (TAbs (Top) (Abs (TVar 0) (Var 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (App (TApp (TApp (TAbs (Top) (TAbs (TVar 0) (Abs (All (TVar 0) (Arr (TVar 0) (TVar 0))) (TAbs (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))) (TAbs (Top) (Abs (TVar 0) (Var 0))))))) (Top)) (Top)) (App (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Top) (Abs (TVar 0) (Var 0)))) (TAbs (Top) (Abs (TVar 0) (Var 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0))))) (Arr (Arr (All (Top) (Arr (TVar 0) (TVar 0))) (All (Top) (Arr (TVar 0) (TVar 0)))) (All (Top) (Arr (TVar 0) (TVar 0))))))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_tabs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (App (Abs (Arr (TVar 0) (TVar 0)) (Abs (Arr (TVar 0) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (TAbs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))) (TAbs (Top) (Var 1))))) (Abs (TVar 0) (Var 0))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (All (Top) (Arr (TVar 0) (TVar 0))) (App (Abs (Arr (TVar 0) (TVar 0)) (Abs (Arr (TVar 0) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (TAbs (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))) (TAbs (Top) (Var 1))))) (Abs (TVar 0) (Var 0))))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_typ_tabs_no_incr"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TApp (TApp (TApp (TAbs (Top) (TAbs (All (TVar 0) (Arr (TVar 0) (Arr (TVar 0) (TVar 0)))) (TAbs (Top) (TAbs (All (All (TVar 0) (All (TVar 1) (Arr (TVar 0) (TVar 0)))) (All (Top) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))))) (Abs (TVar 0) (Var 0)))))) (Top)) (All (Top) (Arr (TVar 0) (Arr (TVar 0) (TVar 0))))) (Top))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TApp (TApp (TApp (TAbs (Top) (TAbs (All (TVar 0) (Arr (TVar 0) (Arr (TVar 0) (TVar 0)))) (TAbs (Top) (TAbs (All (All (TVar 0) (All (TVar 1) (Arr (TVar 0) (TVar 0)))) (All (Top) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))))) (Abs (TVar 0) (Var 0)))))) (Top)) (All (Top) (Arr (TVar 0) (Arr (TVar 0) (TVar 0))))) (Top))" }] },
+]
+
+[[tasks]]
+mutations = ["subst_typ_tabs_no_shift"]
+tasks = [
+  { property = "SinglePreserve", witnesses = [{ input = "(TAbs (Top) (TApp (TApp (TApp (TAbs (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (TAbs (TVar 0) (TAbs (Arr (TVar 1) (All (Arr (TVar 2) (TVar 2)) (Arr (TVar 3) (TVar 3)))) (Abs (Arr (TVar 3) (Arr (TVar 3) (Arr (TVar 3) (TVar 3)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Arr (TVar 3) (TVar 3)) (Abs (TVar 0) (Var 0)))))))) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (Arr (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))))))" }] },
+  { property = "MultiPreserve", witnesses = [{ input = "(TAbs (Top) (TApp (TApp (TApp (TAbs (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (TAbs (TVar 0) (TAbs (Arr (TVar 1) (All (Arr (TVar 2) (TVar 2)) (Arr (TVar 3) (TVar 3)))) (Abs (Arr (TVar 3) (Arr (TVar 3) (Arr (TVar 3) (TVar 3)))) (Abs (All (Top) (Arr (TVar 0) (TVar 0))) (TAbs (Arr (TVar 3) (TVar 3)) (Abs (TVar 0) (Var 0)))))))) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0)))) (Arr (Arr (Arr (TVar 0) (TVar 0)) (Arr (TVar 0) (TVar 0))) (All (Arr (TVar 0) (TVar 0)) (Arr (TVar 1) (TVar 1))))))" }] },
+]
+
