@@ -302,7 +302,7 @@ public func genTerm(_ rng: inout FastRNG) -> Term {
 // manufactures a β-redex so the fuzzer can drive coverage into the substitution
 // paths even from a normal form. The rest are structural sub-term extractions
 // (some may be ill-typed; the property discards those).
-func mutateTerm(_ t: Term) -> [Term] {
+func mutateTerm(_ t: Term, _ rng: inout FastRNG) -> Term {
     var out: [Term] = []
     if let ty = mt(t) {
         out.append(.App(.Abs(ty, .Var(0)), t))  // identity redex → reduces to t
@@ -320,7 +320,8 @@ func mutateTerm(_ t: Term) -> [Term] {
         out.append(.Var(i + 1))
         if i > 0 { out.append(.Var(i - 1)) }
     }
-    return out
+    guard !out.isEmpty else { return t }
+    return out[Int.random(in: 0..<out.count, using: &rng)]
 }
 
 extension Term: MutatorProviding {
@@ -337,7 +338,7 @@ extension Term: MutatorProviding {
                 // Nested type-abstraction (exercises tshift under binders).
                 .TAbs(.Top, .TApp(.TAbs(.Top, .Abs(.TVar(0), .Var(0))), .TVar(0))),
             ],
-            mutate: { mutateTerm($0) },
+            mutate: { mutateTerm($0, &$1) },
             generate: { genTerm(&$0) }
         )
     }
