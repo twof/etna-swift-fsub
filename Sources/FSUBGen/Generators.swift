@@ -339,7 +339,10 @@ extension Term: MutatorProviding {
                 .TAbs(.Top, .TApp(.TAbs(.Top, .Abs(.TVar(0), .Var(0))), .TVar(0))),
             ],
             mutate: { mutateTerm($0, &$1) },
-            generate: { genTerm(&$0) }
+            generate: { genTerm(&$0) },
+            // Real REDUCE/eviction size metric: wire length (the covered-edge
+            // proxy saturates on fsub, leaving term drift invisible).
+            size: { $0.description.count }
         )
     }
 }
