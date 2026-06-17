@@ -189,12 +189,14 @@ private func runFuzz(
             duration: duration,
             persistence: .ephemeral,
             coverageStrategy: coverageStrategy,
-            // PTK_SCHEDULER selects the pool configuration: "culled" bounds
-            // the pool by feature ownership, "entropic" weights draws by
-            // rare-feature information gain, "entropic-culled" composes both,
-            // "entropic-culled-burst" adds entropic per-entry burst lengths.
-            // PTK_POOL_PROBE=1 appends the diagnostics counter;
-            // PTK_FOCUS_ON_INSERT=0 disables burst-on-accept.
+            // PTK_SCHEDULER selects the pool configuration. The DEFAULT is
+            // feature-ownership culling (matches PTK's flipped library default):
+            // it bounds the pool to the smallest witness per feature.
+            // "everydiscovery" restores the old keep-everything behavior;
+            // "entropic" weights draws by rare-feature information gain;
+            // "entropic-culled" composes both; "entropic-culled-burst" adds
+            // entropic per-entry burst lengths. PTK_POOL_PROBE=1 appends the
+            // diagnostics counter; PTK_FOCUS_ON_INSERT=0 disables burst-on-accept.
             scheduler: {
                 let env = ProcessInfo.processInfo.environment
                 let admission: PoolAdmission
@@ -202,6 +204,8 @@ private func runFuzz(
                 switch env["PTK_SCHEDULER"] {
                 case "culled":
                     admission = .featureOwnership; base = { [] }
+                case "everydiscovery":
+                    admission = .everyDiscovery; base = { [] }
                 case "entropic":
                     admission = .everyDiscovery; base = { [EntropicWeightPolicy()] }
                 case "entropic-culled":
@@ -211,7 +215,7 @@ private func runFuzz(
                     admission = .featureOwnership
                     base = { [EntropicWeightPolicy()] }
                 default:
-                    admission = .everyDiscovery; base = { [] }
+                    admission = .featureOwnership; base = { [] }
                 }
                 let probe = env["PTK_POOL_PROBE"] == "1"
                 return .weightedPool(
