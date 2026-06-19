@@ -211,14 +211,14 @@ private func runFuzz(
                 case "entropic-culled":
                     admission = .featureOwnership; base = { [EntropicWeightPolicy()] }
                 case "entropic-culled-burst":
-                    // TODO: pass adviseBurstLength: 16 once PTK stage 5 lands.
+                    // Alias of "entropic-culled": PTK's per-entry burst model was superseded by the generation ratio.
                     admission = .featureOwnership
                     base = { [EntropicWeightPolicy()] }
                 default:
                     admission = .featureOwnership; base = { [] }
                 }
                 let probe = env["PTK_POOL_PROBE"] == "1"
-                return .weightedPool(
+                return MutationScheduler.weightedPool(
                     admission: admission,
                     policies: {
                         var policies = base()
@@ -229,7 +229,6 @@ private func runFuzz(
                         }
                         return policies
                     },
-                    focusOnInsert: env["PTK_FOCUS_ON_INSERT"] != "0",
                     capacity: env["PTK_POOL_CAPACITY"].flatMap(Int.init)
                 )
             }(),
